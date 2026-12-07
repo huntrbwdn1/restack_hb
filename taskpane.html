@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Restack</title>
   <!-- Which version this page is (taskpane.js reloads the page once if it was kept from an older one) -->
-  <meta name="restack-version" content="0.28.12">
+  <meta name="restack-version" content="0.28.13">
   <!-- light or dark before anything shows, so the panel doesn't flash white in dark mode -->
-  <script src="mode.js?v=0.28.12"></script>
+  <script src="mode.js?v=0.28.13"></script>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
   <script defer src="pdf-lib.min.js"></script>
   <script defer src="pako_inflate.min.js"></script>
   <script defer src="UTIF.js"></script>
   <!-- ?v= makes Outlook load the matching versions after an update -->
-  <link rel="stylesheet" href="taskpane.css?v=0.28.12">
-  <script type="module" src="taskpane.js?v=0.28.12"></script>
+  <link rel="stylesheet" href="taskpane.css?v=0.28.13">
+  <script type="module" src="taskpane.js?v=0.28.13"></script>
 </head>
 <body>
   <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="pin-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--g1)"/><stop offset=".55" style="stop-color:var(--g2)"/><stop offset="1" style="stop-color:var(--g3)"/></linearGradient></defs></svg>
@@ -66,8 +66,7 @@
         </label>
       </div>
       <div class="list-wrap">
-        <div id="details-head" class="details-head" aria-hidden="true" hidden><span></span><span>Name</span><span class="h-from">From</span><span>Received</span><span class="h-size">Size</span><span></span></div>
-        <ul id="file-list" class="file-list" data-view="medium"></ul>
+        <ul id="file-list" class="file-list" data-view="tiles"></ul>
         <div id="drop-line" class="drop-line" hidden></div>
       </div>
       <label id="logos-toggle" class="logos-toggle" hidden>
@@ -172,7 +171,7 @@
               </select>
               <button class="icon-btn acc-remove" type="button" data-remove="det" aria-label="Remove Detention" title="Remove"><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
             </div>
-            <!-- times, one under the other: a list every 15 minutes, or type one (n is now). APPT is two boxes: a set appointment's time twice, or an FCFS window (0.28.12) -->
+            <!-- times, one under the other: a list every 15 minutes, or type one (n is now). APPT is two boxes: a set appointment's time twice, or an FCFS window (0.28.13) -->
             <div class="acc-when">
               <span class="acc-when-label" data-w="timeIn">IN</span><span class="tbox"><input id="det-in" class="time-in" type="text" autocomplete="off" spellcheck="false" maxlength="20" placeholder="hh:mm"></span>
               <span class="acc-when-label" data-w="appointment">APPT</span><span class="acc-when-pair"><span class="tbox"><input id="det-appt" class="time-in" type="text" autocomplete="off" spellcheck="false" maxlength="20" placeholder="hh:mm"></span><span class="acc-when-label" aria-hidden="true">to</span><span class="tbox"><input id="det-appt-end" class="time-in" type="text" autocomplete="off" spellcheck="false" maxlength="20" placeholder="hh:mm"></span></span>
@@ -270,19 +269,6 @@
               <button class="set-opt" type="button" role="option" data-value="small" aria-selected="false" tabindex="-1"><span class="opt-icon"><span class="size-a" style="font-size:11px">A</span></span><span class="opt-name" data-w="textSmall">Small</span><svg class="opt-check" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4.6 10.4 8.2 14l7.2-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
               <button class="set-opt" type="button" role="option" data-value="medium" aria-selected="false" tabindex="-1"><span class="opt-icon"><span class="size-a" style="font-size:14px">A</span></span><span class="opt-name" data-w="textMedium">Medium</span><svg class="opt-check" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4.6 10.4 8.2 14l7.2-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
               <button class="set-opt" type="button" role="option" data-value="large" aria-selected="false" tabindex="-1"><span class="opt-icon"><span class="size-a" style="font-size:17px">A</span></span><span class="opt-name" data-w="textLarge">Large</span><svg class="opt-check" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4.6 10.4 8.2 14l7.2-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          </div>
-          <button id="set-view" class="menu-item set-row" type="button" aria-expanded="false" aria-controls="view-list">
-            <span id="set-view-name" class="mi-name" data-w="view">View</span>
-            <span class="set-now"><span id="set-view-icon" class="set-now-icon" aria-hidden="true"></span><span id="set-view-now">Medium pictures</span></span>
-            <svg class="chev" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M5 7.5 10 12.5l5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <div id="view-list" class="set-list" role="listbox" aria-labelledby="set-view-name" hidden>
-              <button class="set-opt" type="button" role="option" data-value="large" aria-selected="false" tabindex="-1"><span class="opt-icon"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="6.4" height="6.4" rx="1.2"/><rect x="11.1" y="2.5" width="6.4" height="6.4" rx="1.2"/><rect x="2.5" y="11.1" width="6.4" height="6.4" rx="1.2"/><rect x="11.1" y="11.1" width="6.4" height="6.4" rx="1.2"/></svg></span><span class="opt-name" data-w="viewLarge">Large pictures</span><svg class="opt-check" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4.6 10.4 8.2 14l7.2-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              <button class="set-opt" type="button" role="option" data-value="medium" aria-selected="false" tabindex="-1"><span class="opt-icon"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="4.5" height="4.5" rx=".8"/><path d="M9.5 4.2h8M9.5 6.6h5"/><rect x="2.5" y="12" width="4.5" height="4.5" rx=".8"/><path d="M9.5 13.2h8M9.5 15.6h5"/></svg></span><span class="opt-name" data-w="viewMedium">Medium pictures</span><svg class="opt-check" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4.6 10.4 8.2 14l7.2-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              <button class="set-opt" type="button" role="option" data-value="small" aria-selected="false" tabindex="-1"><span class="opt-icon"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.2" width="3" height="3" rx=".6"/><path d="M8 4.7h9.5"/><rect x="2.5" y="8.5" width="3" height="3" rx=".6"/><path d="M8 10h9.5"/><rect x="2.5" y="13.8" width="3" height="3" rx=".6"/><path d="M8 15.3h9.5"/></svg></span><span class="opt-name" data-w="viewSmall">Small pictures</span><svg class="opt-check" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4.6 10.4 8.2 14l7.2-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              <button class="set-opt" type="button" role="option" data-value="list" aria-selected="false" tabindex="-1"><span class="opt-icon"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4.5h11M6.5 10h11M6.5 15.5h11"/><circle cx="3.4" cy="4.5" r=".9" fill="currentColor" stroke="none"/><circle cx="3.4" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="3.4" cy="15.5" r=".9" fill="currentColor" stroke="none"/></svg></span><span class="opt-name" data-w="viewList">List</span><svg class="opt-check" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4.6 10.4 8.2 14l7.2-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              <button class="set-opt" type="button" role="option" data-value="details" aria-selected="false" tabindex="-1"><span class="opt-icon"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="15" height="14" rx="1.4"/><path d="M2.5 7.5h15M2.5 12.2h15M9.5 3v14"/></svg></span><span class="opt-name" data-w="viewDetails">Details</span><svg class="opt-check" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4.6 10.4 8.2 14l7.2-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              <button class="set-opt" type="button" role="option" data-value="tiles" aria-selected="false" tabindex="-1"><span class="opt-icon"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="6.4" height="7" rx="1.2"/><rect x="11.1" y="2.5" width="6.4" height="7" rx="1.2"/><path d="M2.5 13h6.4M11.1 13h6.4M2.5 16h4M11.1 16h4"/></svg></span><span class="opt-name" data-w="viewTiles">Tiles</span><svg class="opt-check" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4.6 10.4 8.2 14l7.2-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
           <div id="set-sep-prefs" class="menu-sep" hidden></div>
           <button id="set-tag-receipts" class="menu-item set-row set-switch" type="button" role="switch" aria-checked="false" hidden><span class="mi-text"><span class="mi-name" data-w="tagAccessorials">Tag accessorials by file name</span><span class="mi-sub" data-w="tagAccessorialsNote">Files named like receipts start out tagged Lumper</span></span><span class="switch" aria-hidden="true"></span></button>

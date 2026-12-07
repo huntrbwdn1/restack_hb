@@ -2,7 +2,7 @@
 
 An Outlook add-in that lists every attachment in an email thread, lets you preview them, and combines the ones you pick into a single PDF to email or save. Restack was called Thread Attachments before 0.13; it's the same add-in (same ID), so team keys and published templates carry over.
 
-**Status:** test build 0.28.12.
+**Status:** test build 0.28.13.
 
 ## Install
 
@@ -35,7 +35,7 @@ The site's wiki (`wiki.html`, with its pictures in the `wiki` folder) explains e
 - Keep adding (for mail not shown as conversations): with the panel pinned, each email clicked adds its files to the list. Restack asks first when one looks like a different load.
 - Pick individual pages of a PDF in the preview, for example the POD but not the rate confirmation sent in the same file.
 - Rotate pages and photos in the preview, a quarter turn per click, so sideways scans and photos go into the PDF upright. The attachment itself isn't changed.
-- Settings: the gear at the bottom of the panel, there whatever email is selected (even one without attachments, or none). It has My templates (each person's own, for whoever may make them), Admin console (for team admins), Appearance (Light, Dark or Match Outlook), Text size (Small, Medium, Large), View (Large, Medium or Small pictures, List, Details, Tiles), switches for Tag accessorials by file name and Keep adding (each with a line saying what it does), and Help, which opens the wiki. Each person's choices are saved in their Outlook account.
+- Settings: the gear at the bottom of the panel, there whatever email is selected (even one without attachments, or none). It has My templates (each person's own, for whoever may make them), Admin console (for team admins), Appearance (Light, Dark or Match Outlook), Text size (Small, Medium, Large), switches for Tag accessorials by file name and Keep adding (each with a line saying what it does), and Help, which opens the wiki. Each person's choices are saved in their Outlook account.
 - Templates are listed A to Z. Pin the ones you use most to the top of the Email menu and put them in your own order; the rest are under Other templates, and Accessorial Only templates in a section of their own. A new template starts with every box unticked.
 - Several templates at once: on a new template (or a copy), in the admin console or My templates, Add Customer adds another template name and To. Save makes one template for each customer, all with the same CC, message, accessorials, questions, PDF name and file options, and each can be edited on its own afterwards. Names and addresses copied from two columns in Excel paste in one go (up to 50 at a time).
 - Outlook keeps about 32 KB of each person's Restack settings, their own templates included. A change that won't fit isn't saved, and Restack says so. The admin console keeps its unpublished changes in the browser, with room to spare.

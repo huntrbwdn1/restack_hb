@@ -6,7 +6,7 @@
  * optional "attach automatically" step, to the team admin's own PDF Emails Azure function.
  */
 
-const VERSION = '0.28.12';
+const VERSION = '0.28.13';
 const SMALL_INLINE_BYTES = 50 * 1024; // logo test for images whose pixel size can't be read
 const LOGO_MAX_SIDE = 400;            // pictures in the email body this small (in pixels) are logos/icons...
 const LOGO_THIN_SIDE = 120;           // ...and so are thin banners, unless they were pasted into the message itself
@@ -215,13 +215,6 @@ const WORDS = {
   textSmall: "Small",
   textMedium: "Medium",
   textLarge: "Large",
-  view: "View",                                    // how the list shows files, like File Explorer's View menu
-  viewLarge: "Large pictures",
-  viewMedium: "Medium pictures",
-  viewSmall: "Small pictures",
-  viewList: "List",
-  viewDetails: "Details",
-  viewTiles: "Tiles",
   tagAccessorials: "Tag accessorials by file name", // a switch: files named like receipts start out tagged Lumper
   tagAccessorialsNote: "Files named like receipts start out tagged Lumper", // under that switch
   keepAdding: "Keep adding",                       // a switch: each email you click adds its files to the list
@@ -2294,8 +2287,6 @@ function renderList() {
   const spot = focusedSpot();
   state.places = orderPlaces();
   const list = $('file-list');
-  list.dataset.view = prefs.view;
-  $('details-head').hidden = prefs.view !== 'details';
   list.textContent = '';
   for (const file of visibleFiles()) list.append(fileRow(file));
   const logos = state.files.filter((f) => f.smallLogo).length;
@@ -10674,13 +10665,10 @@ let appearanceReady = false; // the saved choice is in (picks before that would 
 
 const TEXT_ZOOM = { small: 1, medium: 1.12, large: 1.25 }; // Small is the panel's usual size
 const TEXT_WORD = { small: 'textSmall', medium: 'textMedium', large: 'textLarge' };
-const VIEWS = ['large', 'medium', 'small', 'list', 'details', 'tiles'];
-const VIEW_WORD = { large: 'viewLarge', medium: 'viewMedium', small: 'viewSmall', list: 'viewList', details: 'viewDetails', tiles: 'viewTiles' };
 
 /** Each person's choices (roaming settings), with what they start as. */
 const prefs = {
   textSize: 'small',
-  view: 'medium',
   tagReceipts: false, // Tag accessorials by file name: files named like receipts start out tagged Lumper (the team admin sets the words)
   keepAdding: false,  // each email clicked adds its files to the list, for people who don't use conversations
   pins: [],           // pinned templates (ids), in the order they want them
@@ -10689,8 +10677,6 @@ const prefs = {
 function loadPrefs() {
   const size = readRoaming('textSize');
   prefs.textSize = TEXT_ZOOM[size] ? size : 'small';
-  const view = readRoaming('view');
-  prefs.view = VIEWS.includes(view) ? view : 'medium';
   prefs.tagReceipts = readRoaming('tagReceipts') === true;
   prefs.keepAdding = readRoaming('keepAdding') === true;
   const pins = readRoaming('pins');
@@ -10795,19 +10781,9 @@ function pickTextSize(size) {
   log(`Text size: ${word(TEXT_WORD[size])}`);
 }
 
-// ---- View: how the list shows files (like File Explorer's View menu), saved per person
-
-function pickView(view) {
-  if (!VIEWS.includes(view) || view === prefs.view) return;
-  savePref('view', view);
-  markChoice('view', view);
-  log(`View: ${word(VIEW_WORD[view])}`);
-  if (readUiWired) renderList();
-}
-
 // ---- the drop-down rows and the Team group
 
-const SETTINGS_LISTS = ['appearance-list', 'size-list', 'view-list'];
+const SETTINGS_LISTS = ['appearance-list', 'size-list'];
 
 /** The row in Settings that opens a list. */
 function listRow(list) {
@@ -10872,10 +10848,9 @@ function openSettings() {
   if ($('team-key-form')) $('team-key-form').hidden = true; // (a template admin's key box: only when Admin console asks)
   teamNote('');
   $('set-sep-look').hidden = templates.hidden && !admin;
-  for (const id of ['set-size', 'set-view', 'set-sep-prefs', 'set-tag-receipts', 'set-keep-adding']) $(id).hidden = !readUiWired;
+  for (const id of ['set-size', 'set-sep-prefs', 'set-tag-receipts', 'set-keep-adding']) $(id).hidden = !readUiWired;
   markAppearance();
   markChoice('size', prefs.textSize);
-  markChoice('view', prefs.view);
   markSwitch('set-tag-receipts', prefs.tagReceipts);
   markSwitch('set-keep-adding', prefs.keepAdding);
   showSettingsList(null, false); // compact each time: the choices drop down from their rows
@@ -10954,7 +10929,7 @@ function wireSettings() {
     });
     list.addEventListener('keydown', onSettingsListKeys);
   }
-  const picks = { 'appearance-list': pickAppearance, 'size-list': pickTextSize, 'view-list': pickView };
+  const picks = { 'appearance-list': pickAppearance, 'size-list': pickTextSize };
   for (const [id, pick] of Object.entries(picks)) {
     const list = $(id);
     list.addEventListener('click', (event) => {
@@ -10993,7 +10968,6 @@ function wireSettings() {
   window.addEventListener('resize', measurePage);
   markAppearance();
   markChoice('size', prefs.textSize);
-  markChoice('view', prefs.view);
   if (window.matchMedia) {
     const media = matchMedia('(prefers-color-scheme: dark)');
     const follow = () => { if (appearance === 'match') fadeMode(); };
