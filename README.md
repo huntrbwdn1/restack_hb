@@ -2,15 +2,13 @@
 
 An Outlook add-in that lists every attachment in an email thread, lets you preview them, and combines the ones you pick into a single PDF to email or save. Restack was called Thread Attachments before 0.13; it's the same add-in (same ID), so team keys and published templates carry over.
 
-**Status:** test build 0.28.10.
+**Status:** test build 0.28.12.
 
 ## Install
 
 Open this repository's GitHub Pages site (the address shown under **Settings → Pages**). The team admin creates a team install file there once, installs it, adds the team templates in the admin console (in Restack: **Settings → Admin console**) and publishes them, then sends the install file to reps. Teams that already use Thread Attachments get the new install file from the admin console instead (**Team settings → Files → Install files**), which keeps the team key.
 
 The site's wiki (`wiki.html`, with its pictures in the `wiki` folder) explains every feature, how to use it and how to install, for reps and team admins. Restack opens it from **Settings → Help**, the admin console from its **Help** link, and the install page links to it.
-
-To try a new version before reps get it, put it in the repository's `beta` folder and use **Restack Beta** (the admin console's **Team settings → Files → Install files → restack-beta.xml**), which installs next to Restack and runs whatever is in that folder.
 
 ## What it does
 

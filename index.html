@@ -2,8 +2,6 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <!-- In the beta folder, this page sends you on to the main site's, so the same file is safe in both folders -->
-  <script>if (/\/beta\/(?:index\.html)?$/i.test(location.pathname)) location.replace('../');</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Restack for Outlook</title>
   <link rel="icon" href="icon-32.png">
@@ -63,7 +61,7 @@
   <header class="mast">
     <div class="mast-in">
       <h1><img class="logo" src="brand/restack-logo-large.png" width="195" height="40" alt="Restack"> <span class="for">for Outlook</span></h1>
-      <span class="tag">Test build 0.28.10</span>
+      <span class="tag">Test build 0.28.12</span>
     </div>
   </header>
   <main>
@@ -110,14 +108,6 @@
     <p>Restack used to be called Thread Attachments. It's the same add-in, so your team key and published templates carry over. The ribbon button keeps the old name and icon until the add-in is reinstalled, which is optional. To do it, first publish any template changes you haven't published yet: removing the add-in may also clear what's saved in it, like unpublished changes or a rep's own templates. Then get the install file from the admin console (<strong>Team settings → Files → Install files → Download restack-team.xml</strong>), remove the old add-in and install this one, as above.</p>
     <p class="note">Don't use the <strong>Create team install file</strong> button to update. It makes a new team key, which can't open the templates you've already published.</p>
 
-    <h2>Try a new version first: Restack Beta</h2>
-    <p>Restack Beta is a second copy of the add-in, just for you, that runs whatever is in this repository's <code>beta</code> folder. It sits next to Restack in Outlook, so you can try a new version on real emails before your reps get it.</p>
-    <ol>
-      <li>Once: upload the <code>beta</code> folder (a full copy of Restack) to this repository, so it sits next to these files.</li>
-      <li>Once: in the admin console, choose <strong>Team settings → Files → Install files → Download restack-beta.xml</strong>, and install the <code>restack-beta.xml</code> it downloads the same way as Restack's. It shows up as <strong>Restack Beta</strong>, with a black β on its icon.</li>
-      <li>Each new version: upload its files into the <code>beta</code> folder first and try them in Restack Beta. When it's ready, upload the same files to the main folder.</li>
-    </ol>
-    <p class="muted">Restack Beta uses your published templates and team settings. Its own choices (Appearance, Text size, View, pinned templates) and any template changes you haven't published are kept apart from Restack's. Keep <code>restack-beta.xml</code> to yourself: it carries your team key.</p>
 
     <h2>Privacy</h2>
     <p>The add-in runs inside Outlook. Attachments are read and combined on your computer. If your team admin turns on automatic attaching, PDFs made with <strong>Email</strong> are uploaded to the admin's own Azure function so Outlook can download them into the new email; those links stop working after an hour and the files are then deleted. If your team admin turns on usage counts, your panel sends counts to the admin's own Azure function each time it saves a PDF or creates an email: your email address, when, how many files, pages and PDFs, the template's name and which accessorials. Never the files, file names, load numbers or customer addresses. Team templates and settings are stored on this site encrypted with your team's key, which only your install file contains (and, if your team has template admins, the team admin's own Restack Usage function, to check what they publish). Personal templates are saved in each person's Outlook account.</p>

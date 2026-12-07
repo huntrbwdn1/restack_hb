@@ -5,24 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Restack</title>
   <!-- Which version this page is (taskpane.js reloads the page once if it was kept from an older one) -->
-  <meta name="restack-version" content="0.28.10">
+  <meta name="restack-version" content="0.28.12">
   <!-- light or dark before anything shows, so the panel doesn't flash white in dark mode -->
-  <script src="mode.js?v=0.28.10"></script>
+  <script src="mode.js?v=0.28.12"></script>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script src="pdf-lib.min.js"></script>
-  <script src="pako_inflate.min.js"></script>
-  <script src="UTIF.js"></script>
+  <script defer src="pdf-lib.min.js"></script>
+  <script defer src="pako_inflate.min.js"></script>
+  <script defer src="UTIF.js"></script>
   <!-- ?v= makes Outlook load the matching versions after an update -->
-  <link rel="stylesheet" href="taskpane.css?v=0.28.10">
-  <script type="module" src="taskpane.js?v=0.28.10"></script>
+  <link rel="stylesheet" href="taskpane.css?v=0.28.12">
+  <script type="module" src="taskpane.js?v=0.28.12"></script>
 </head>
 <body>
-  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="pin-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5aa2b"/><stop offset=".55" stop-color="#f37f29"/><stop offset="1" stop-color="#f05026"/></linearGradient></defs></svg>
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="pin-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--g1)"/><stop offset=".55" style="stop-color:var(--g2)"/><stop offset="1" style="stop-color:var(--g3)"/></linearGradient></defs></svg>
   <div id="app">
     <header class="top">
       <div class="brand-row">
         <img class="brand-logo" src="brand/restack-logo.png" width="108" height="22" alt="Restack">
-        <span id="beta-badge" class="beta-badge" hidden>Beta</span>
       </div>
       <h1 id="title">Restack</h1>
       <p id="summary">Starting…</p>
@@ -126,7 +125,7 @@
           <div id="load-row" class="field-stack">
             <label for="load-number" class="name-label" data-w="loadNumber">Load number</label>
             <div class="name-field">
-              <input id="load-number" type="text" autocomplete="off" spellcheck="false" maxlength="60" aria-required="true">
+              <input id="load-number" type="text" autocomplete="off" spellcheck="false" maxlength="60" aria-required="true" aria-describedby="load-hint">
             </div>
           </div>
           <div id="bol-row" class="field-stack">
@@ -136,7 +135,7 @@
               <label class="no-bol"><input id="no-bol" type="checkbox"><span data-w="noBol">No BOL</span></label>
             </div>
             <div class="name-field">
-              <input id="bol-number" type="text" autocomplete="off" spellcheck="false" maxlength="60" aria-required="true">
+              <input id="bol-number" type="text" autocomplete="off" spellcheck="false" maxlength="60" aria-required="true" aria-describedby="load-hint">
             </div>
           </div>
         </div>
@@ -173,10 +172,11 @@
               </select>
               <button class="icon-btn acc-remove" type="button" data-remove="det" aria-label="Remove Detention" title="Remove"><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
             </div>
-            <!-- times, one under the other: a list every 15 minutes, or type one (n is now) -->
+            <!-- times, one under the other: a list every 15 minutes, or type one (n is now). APPT is two boxes: a set appointment's time twice, or an FCFS window (0.28.12) -->
             <div class="acc-when">
               <span class="acc-when-label" data-w="timeIn">IN</span><span class="tbox"><input id="det-in" class="time-in" type="text" autocomplete="off" spellcheck="false" maxlength="20" placeholder="hh:mm"></span>
-              <span class="acc-when-label" data-w="appointment">APPT</span><span class="tbox"><input id="det-appt" class="time-in" type="text" autocomplete="off" spellcheck="false" maxlength="20" placeholder="hh:mm"></span>
+              <span class="acc-when-label" data-w="appointment">APPT</span><span class="acc-when-pair"><span class="tbox"><input id="det-appt" class="time-in" type="text" autocomplete="off" spellcheck="false" maxlength="20" placeholder="hh:mm"></span><span class="acc-when-label" aria-hidden="true">to</span><span class="tbox"><input id="det-appt-end" class="time-in" type="text" autocomplete="off" spellcheck="false" maxlength="20" placeholder="hh:mm"></span></span>
+              <small id="det-appt-note" class="hint acc-when-note">Set appointment: enter the time twice. FCFS: enter the window.</small>
               <span class="acc-when-label" data-w="timeOut">OUT</span><span class="tbox"><input id="det-out" class="time-in" type="text" autocomplete="off" spellcheck="false" maxlength="20" placeholder="hh:mm"></span>
             </div>
             <label class="acc-field acc-inline"><span data-w="hoursRequested">Hours requested</span><input id="det-hours" type="text" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="e.g. 2.5"></label>
@@ -373,11 +373,11 @@
             <span>Template name</span>
             <input id="tpl-name" type="text" maxlength="60" autocomplete="off" placeholder="Walmart PODs">
           </label>
-          <label class="field">
-            <span>To</span>
-            <input id="tpl-to" type="text" autocomplete="off" spellcheck="false" placeholder="pods@example.com">
-            <small class="hint">Separate addresses with ; or ,</small>
-          </label>
+          <div class="field">
+            <label for="tpl-to">To</label>
+            <input id="tpl-to" aria-describedby="tpl-to-hint" type="text" autocomplete="off" spellcheck="false" placeholder="pods@example.com">
+            <small id="tpl-to-hint" class="hint">Separate addresses with ; or ,</small>
+          </div>
           <div id="tpl-customers" class="tpl-customers" hidden>
             <ol id="cust-list" class="cust-list" aria-label="More customers"></ol>
             <div><button id="cust-add" class="btn" type="button">Add Customer</button></div>
@@ -432,11 +432,11 @@
                 <span>CC <span class="muted">(optional)</span></span>
                 <input id="tpl-acc-cc" type="text" autocomplete="off" spellcheck="false">
               </label>
-              <label class="field">
-                <span>Message <span class="muted">(optional)</span></span>
-                <textarea id="tpl-acc-message" rows="3"></textarea>
-                <small class="hint">Each accessorial's details go under it. Type <b>{types}</b> for Lumper, Detention and so on.</small>
-              </label>
+              <div class="field">
+                <label for="tpl-acc-message">Message <span class="muted">(optional)</span></label>
+                <textarea id="tpl-acc-message" aria-describedby="tpl-acc-message-hint" rows="3"></textarea>
+                <small id="tpl-acc-message-hint" class="hint">Each accessorial's details go under it. Type <b>{types}</b> for Lumper, Detention and so on.</small>
+              </div>
             </div>
           </div>
         </section>
@@ -488,8 +488,8 @@
           <ul id="admin-list" class="admin-list" aria-label="Team admins"></ul>
           <p id="admin-self" class="hint">You can't remove yourself. Another admin can.</p>
           <form id="admin-form" class="admin-form" novalidate>
-            <label class="field">
-              <span>Add an admin</span>
+            <div class="field">
+              <label for="admin-new">Add an admin</label>
               <span class="name-field">
                 <input id="admin-new" type="email" autocomplete="off" spellcheck="false" maxlength="254" placeholder="Their email address">
                 <select id="admin-level" class="admin-level" aria-label="Their level">
@@ -498,7 +498,7 @@
                 </select>
                 <button id="admin-add" class="link-btn" type="submit">Add</button>
               </span>
-            </label>
+            </div>
           </form>
           <p id="admin-status" class="hint" role="status"></p>
           <!-- A template admin's new key: shown once, here, for the Full admin to send them (0.28) -->
@@ -535,20 +535,20 @@
       <section id="azure-section" class="team-section" hidden>
         <div class="azure-form">
           <p class="hint">With your PDF Emails Azure function set up, Create email opens with the PDF already attached, for everyone on your team.</p>
-          <label class="field">
-            <span>Function address</span>
-            <input id="az-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="yourapp.azurewebsites.net">
-            <small class="hint">Your PDF Emails Function App's Default domain, from its Overview page in the Azure portal.</small>
-          </label>
-          <label class="field">
-            <span>Upload key</span>
+          <div class="field">
+            <label for="az-url">Function address</label>
+            <input id="az-url" aria-describedby="az-url-hint" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="yourapp.azurewebsites.net">
+            <small id="az-url-hint" class="hint">Your PDF Emails Function App's Default domain, from its Overview page in the Azure portal.</small>
+          </div>
+          <div class="field">
+            <label for="az-key">Upload key</label>
             <span class="name-field">
-              <input id="az-key" type="text" autocomplete="off" spellcheck="false" placeholder="Generate one">
+              <input id="az-key" aria-describedby="az-key-hint" type="text" autocomplete="off" spellcheck="false" placeholder="Generate one">
               <button id="az-gen" class="link-btn" type="button">Generate</button>
               <button id="az-copy" class="link-btn" type="button">Copy</button>
             </span>
-            <small class="hint">The same value goes in that Function App's THREAD_ATTACHMENTS_UPLOAD_KEY setting.</small>
-          </label>
+            <small id="az-key-hint" class="hint">The same value goes in that Function App's THREAD_ATTACHMENTS_UPLOAD_KEY setting.</small>
+          </div>
           <p id="az-status" class="hint" role="status"></p>
           <div class="btn-row">
             <button id="az-save" class="btn primary" type="button">Save</button>
@@ -559,11 +559,11 @@
       <section id="receipts-section" class="team-section" hidden>
         <div class="azure-form">
           <p class="hint">Files with one of these words in their name start out tagged <b>Lumper</b>, so they go to the bottom and into a Lumper file of their own without a click. It works for each rep who turns on <b>Tag accessorials by file name</b> in their Settings.</p>
-          <label class="field">
-            <span>Words</span>
-            <input id="rw-words" type="text" autocomplete="off" spellcheck="false" maxlength="300" placeholder="lumper, receipt">
-            <small class="hint">Separate them with commas. Capital letters don't matter, and a word can be part of a longer name: <b>receipt</b> also tags <b>Receipts 3645493.pdf</b>. A <b>Delivery Receipt</b> is a POD, so that "receipt" doesn't count.</small>
-          </label>
+          <div class="field">
+            <label for="rw-words">Words</label>
+            <input id="rw-words" aria-describedby="rw-words-hint" type="text" autocomplete="off" spellcheck="false" maxlength="300" placeholder="lumper, receipt">
+            <small id="rw-words-hint" class="hint">Separate them with commas. Capital letters don't matter, and a word can be part of a longer name: <b>receipt</b> also tags <b>Receipts 3645493.pdf</b>. A <b>Delivery Receipt</b> is a POD, so that "receipt" doesn't count.</small>
+          </div>
           <p id="rw-status" class="hint" role="status"></p>
           <div class="btn-row">
             <button id="rw-save" class="btn primary" type="button">Save</button>
@@ -574,37 +574,37 @@
       <section id="usage-section" class="team-section" hidden>
         <div class="azure-form">
           <p class="hint">With your Restack Usage Azure function set up, each rep's panel counts the PDFs it makes and saves and the emails it creates, and the admin console's Usage tab shows everyone's numbers. Only counts are sent: no files, file names, load numbers or customer addresses.</p>
-          <label class="field">
-            <span>Function address</span>
-            <input id="us-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="yourusageapp.azurewebsites.net">
-            <small class="hint">Your Restack Usage Function App's Default domain, from its Overview page in the Azure portal.</small>
-          </label>
-          <label class="field">
-            <span>Counting key</span>
+          <div class="field">
+            <label for="us-url">Function address</label>
+            <input id="us-url" aria-describedby="us-url-hint" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="yourusageapp.azurewebsites.net">
+            <small id="us-url-hint" class="hint">Your Restack Usage Function App's Default domain, from its Overview page in the Azure portal.</small>
+          </div>
+          <div class="field">
+            <label for="us-key">Counting key</label>
             <span class="name-field">
-              <input id="us-key" type="text" autocomplete="off" spellcheck="false" placeholder="Generate one">
+              <input id="us-key" aria-describedby="us-key-hint" type="text" autocomplete="off" spellcheck="false" placeholder="Generate one">
               <button id="us-gen" class="link-btn" type="button">Generate</button>
               <button id="us-copy" class="link-btn" type="button">Copy</button>
             </span>
-            <small class="hint">Goes in the Function App's RESTACK_USAGE_KEY setting. It's published with your templates, so reps' panels can send their counts.</small>
-          </label>
-          <label class="field">
-            <span>Admin key</span>
+            <small id="us-key-hint" class="hint">Goes in the Function App's RESTACK_USAGE_KEY setting. It's published with your templates, so reps' panels can send their counts.</small>
+          </div>
+          <div class="field">
+            <label for="us-admin">Admin key</label>
             <span class="name-field">
-              <input id="us-admin" type="text" autocomplete="off" spellcheck="false" placeholder="Generate one">
+              <input id="us-admin" aria-describedby="us-admin-hint" type="text" autocomplete="off" spellcheck="false" placeholder="Generate one">
               <button id="us-admin-gen" class="link-btn" type="button">Generate</button>
               <button id="us-admin-copy" class="link-btn" type="button">Copy</button>
             </span>
-            <small class="hint">Goes in RESTACK_USAGE_ADMIN_KEY. It lets the admin console read everyone's numbers and, once the function is set up for publishing, publish without a GitHub account. So it stays in this browser and isn't published.</small>
-          </label>
-          <label class="field">
-            <span>Team key <span class="muted">(for template admins)</span></span>
+            <small id="us-admin-hint" class="hint">Goes in RESTACK_USAGE_ADMIN_KEY. It lets the admin console read everyone's numbers and, once the function is set up for publishing, publish without a GitHub account. So it stays in this browser and isn't published.</small>
+          </div>
+          <div class="field">
+            <label for="us-team">Team key <span class="muted">(for template admins)</span></label>
             <span class="name-field">
-              <input id="us-team" type="password" readonly autocomplete="off" tabindex="-1" aria-label="Team key (hidden)">
+              <input id="us-team" aria-describedby="us-team-hint" type="password" readonly autocomplete="off" tabindex="-1" aria-label="Team key (hidden)">
               <button id="us-team-copy" class="link-btn" type="button">Copy</button>
             </span>
-            <small class="hint">Goes in RESTACK_TEAM_KEY, so the function can check that template admins publish only templates. It's the same key that's in every install file.</small>
-          </label>
+            <small id="us-team-hint" class="hint">Goes in RESTACK_TEAM_KEY, so the function can check that template admins publish only templates. It's the same key that's in every install file.</small>
+          </div>
           <p id="us-status" class="hint" role="status"></p>
           <div class="btn-row">
             <button id="us-save" class="btn primary" type="button">Save</button>
@@ -622,8 +622,7 @@
       <div class="con-top-in">
         <div class="con-brand">
           <img src="brand/restack-logo.png" width="108" height="22" alt="Restack">
-          <span class="con-title">Admin console</span>
-          <span id="con-beta" class="beta-badge" hidden>Beta</span>
+          <h1 class="con-title">Admin console</h1>
         </div>
         <div id="con-publish-box" class="con-publish" hidden>
           <p id="con-publish-text" class="con-publish-text"></p>
@@ -666,11 +665,11 @@
                     <span>Repository</span>
                     <input id="gh-repo" type="text" autocomplete="off" spellcheck="false" placeholder="owner/repository">
                   </label>
-                  <label class="field">
-                    <span>GitHub token <span class="muted">(optional)</span></span>
-                    <input id="gh-token" type="text" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
-                    <small class="hint">A fine-grained personal access token for this one repository, with <b>Contents: Read and write</b>. Make one on GitHub under Settings → Developer settings → Personal access tokens → Fine-grained tokens.</small>
-                  </label>
+                  <div class="field">
+                    <label for="gh-token">GitHub token <span class="muted">(optional)</span></label>
+                    <input id="gh-token" aria-describedby="gh-token-hint" type="text" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+                    <small id="gh-token-hint" class="hint">A fine-grained personal access token for this one repository, with <b>Contents: Read and write</b>. Make one on GitHub under Settings → Developer settings → Personal access tokens → Fine-grained tokens.</small>
+                  </div>
                   <label class="check-row tpl-check"><input id="gh-remember" type="checkbox"><span>Remember it in this browser (otherwise it's forgotten when you close this tab)</span></label>
                   <p id="gh-status" class="hint" role="status"></p>
                   <div class="btn-row">
@@ -702,10 +701,9 @@
               <article class="con-card" id="con-card-install">
                 <header class="con-card-head"><h3>Install files</h3></header>
                 <div class="con-card-body azure-form">
-                  <p class="hint"><b>restack-team.xml</b> is what reps install. <b>restack-beta.xml</b> is Restack Beta, for you: it runs whatever is in your repository's <b>beta</b> folder, next to Restack, so you can try a new version before reps get it. Both carry your team key, so keep them within your team.</p>
+                  <p class="hint"><b>restack-team.xml</b> is what reps install. It carries your team key, so keep it within your team.</p>
                   <div class="btn-row">
                     <button id="con-share" class="btn" type="button">Download restack-team.xml</button>
-                    <button id="con-share-beta" class="btn" type="button">Download restack-beta.xml</button>
                   </div>
                 </div>
               </article>

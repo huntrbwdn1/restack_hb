@@ -6,7 +6,7 @@
  * optional "attach automatically" step, to the team admin's own PDF Emails Azure function.
  */
 
-const VERSION = '0.28.10';
+const VERSION = '0.28.12';
 const SMALL_INLINE_BYTES = 50 * 1024; // logo test for images whose pixel size can't be read
 const LOGO_MAX_SIDE = 400;            // pictures in the email body this small (in pixels) are logos/icons...
 const LOGO_THIN_SIDE = 120;           // ...and so are thin banners, unless they were pasted into the message itself
@@ -40,15 +40,11 @@ const TEMPLATE_KEY_PREFIX = 'rtk_';
 const TEMPLATE_KEY_SETTING = 'templateKey'; // a template admin's key, kept in their browser by the console
 const MAX_CUSTOMERS = 50;               // templates made at once with Add Customer (the first one included)
 const ROAMING_ROOM = 32 * 1024;         // what Outlook keeps of Restack's roaming settings, for each person
-// The beta: the site's beta folder, installed as "Restack Beta" next to Restack, for trying a new
-// version before reps get it. It reads the main site's team.json and keeps its own saved settings.
-const BETA = /\/beta\/[^/]*$/.test(window.location.pathname);
-const SITE_ROOT = new URL(BETA ? '../' : './', window.location.href).href; // the main site
-const BETA_ID = '8f3a2c71-5d4e-4b6a-9c2f-71e0d4b85a93';                      // Restack Beta's add-in ID (never changes)
+const SITE_ROOT = new URL('./', window.location.href).href; // this site
 // The admin console: this page opened in a browser (console.html), for the team's templates, settings and usage
 const CONSOLE = new URLSearchParams(window.location.search).has('console');
-// This browser's saved bits: thread-attachments.* (the beta's under .beta., the console's under .console.)
-const STORE_PREFIX = `thread-attachments.${BETA ? 'beta.' : ''}${CONSOLE ? 'console.' : ''}`;
+// This browser's saved bits: thread-attachments.* (the console's under .console.)
+const STORE_PREFIX = `thread-attachments.${CONSOLE ? 'console.' : ''}`;
 const MY_TEMPLATES_KEY = 'myTemplates'; // each person's own templates (Outlook roaming settings)
 const DRAFT_KEY = 'teamDraft';          // the team admin's unpublished edits
 const NEW_TEMPLATE = { body: 'Attached are the POD(s) for load {load}.', file: '{load}', lumperName: '{load} Receipt' };
@@ -58,11 +54,11 @@ const ACC_KINDS = ['lum', 'det', 'lay', 'oth'];
 const ACC_WORD = { lum: 'lumper', det: 'detention', lay: 'layover', oth: 'other' }; // their names in WORDS
 const ACC_FIELDS = {
   lum: ['at', 'total'],
-  det: ['at', 'in', 'appt', 'out', 'hours'],
+  det: ['at', 'in', 'appt', 'apptEnd', 'out', 'hours'], // apptEnd: the end of an FCFS window (0.28.12)
   lay: ['at', 'inDate', 'inTime', 'appt', 'outDate', 'outTime'], // IN and OUT: a date and a time; APPT: a time
   oth: ['at', 'type', 'explain', 'total'],
 };
-const ACC_TIME_FIELDS = new Set(['in', 'appt', 'out', 'inTime', 'outTime']); // 24-hour times, like 14:30
+const ACC_TIME_FIELDS = new Set(['in', 'appt', 'apptEnd', 'out', 'inTime', 'outTime']); // 24-hour times, like 14:30
 const ACC_DATE_FIELDS = new Set(['inDate', 'outDate']);                       // dates, like 10/19/26
 const STOP_CHOICES = 9;                 // the stop picker offers at least Stop 1-9
 const QUIZ = {                          // a template's questions, asked before the Create email step
@@ -519,7 +515,7 @@ function renderReport() {
 }
 
 function collectEnvironment() {
-  const lines = [`Restack ${VERSION}${BETA ? ' beta' : ''}${CONSOLE ? ' admin console' : ''} (test build)`];
+  const lines = [`Restack ${VERSION}${CONSOLE ? ' admin console' : ''} (test build)`];
   try {
     const diag = Office.context.diagnostics || {};
     const mailDiag = (Office.context.mailbox && Office.context.mailbox.diagnostics) || {};
@@ -3404,7 +3400,12 @@ async function openPreview(id) {
   if (!file) return;
   state.previewIndex = state.files.indexOf(file);
   const token = ++state.previewToken;
-  $('preview').hidden = false;
+  if ($('preview').hidden) { // (not when stepping to the next file)
+    previewOpener = document.activeElement;
+    $('preview').hidden = false;
+    $('app').inert = true; // the list behind can't be tabbed to
+    $('pv-close').focus();
+  }
   $('pv-name').textContent = file.name;
   $('pv-name').title = file.name;
   $('pv-meta').textContent = metaLine(file);
@@ -3434,10 +3435,20 @@ async function openPreview(id) {
   }
 }
 
+let previewOpener = null; // what had the focus when the preview opened, for focus after
+
 function closePreview() {
   state.previewToken += 1;
+  if ($('preview').hidden) return;
   $('preview').hidden = true;
   $('pv-body').textContent = '';
+  $('app').inert = false;
+  // back to where it was opened from, or that file's Preview button if the list was redrawn since
+  const file = state.files[state.previewIndex];
+  const back = previewOpener && previewOpener.isConnected ? previewOpener
+    : file && document.querySelector(`#file-list .file[data-id="${file.id}"] .eye`);
+  previewOpener = null;
+  if (back) back.focus();
 }
 
 function stepPreview(step) {
@@ -3485,6 +3496,7 @@ async function previewPdf(file, body, token, waiting) {
       const canvas = document.createElement('canvas');
       canvas.width = Math.floor(viewport.width);
       canvas.height = Math.floor(viewport.height);
+      canvas.setAttribute('role', 'img');
       canvas.setAttribute('aria-label', `Page ${p}`);
       body.append(pageHolder(file, p - 1, canvas));
       syncMoveButtons();
@@ -3532,7 +3544,7 @@ function turnCanvas(source, deg) {
   ctx.rotate((deg * Math.PI) / 180);
   ctx.drawImage(source, -source.width / 2, -source.height / 2);
   const label = source.getAttribute('aria-label');
-  if (label) canvas.setAttribute('aria-label', label);
+  if (label) { canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', label); }
   if (source.style.aspectRatio) {
     const [w, h] = source.style.aspectRatio.split('/').map((v) => v.trim());
     canvas.style.aspectRatio = quarter ? `${h} / ${w}` : `${w} / ${h}`;
@@ -4668,6 +4680,7 @@ function fillAccessorials(acc) {
       markBad(box, false);
     }
   }
+  resetDetention();
   syncAccessorialBoxes();
 }
 
@@ -4745,6 +4758,8 @@ function accessorialProblem(acc, t) {
     if (!a.at) return [`${kind}-at`, `Pick ${where} for ${name}.`];
     for (const field of ACC_FIELDS[kind]) {
       const id = accInput(kind, field).id;
+      // Detention's hours are worked out from its times, so all four are needed (0.28.12)
+      if (kind === 'det' && ACC_TIME_FIELDS.has(field) && !a[field]) return [id, `Type ${name}'s ${accFieldName(field)}${field === 'apptEnd' ? ' in the second box too (the same time again for a set appointment)' : ''}.`];
       if (ACC_TIME_FIELDS.has(field) && parseTime(a[field]) === null) return [id, `${name}'s ${accFieldName(field)} should be a time, like 14:30.`];
       if (ACC_DATE_FIELDS.has(field) && parseDate(a[field]) === null) return [id, `${name}'s ${accFieldName(field)} should be a date, like 10/19/26.`];
     }
@@ -4775,7 +4790,9 @@ function accessorialHtml(acc, t, lines = true) {
   if (acc.lum.on) {
     if (lines) add(word('lumper'), acc.lum.at, [[word('total'), money(acc.lum.total)]]);
   } else if (t && t.noLumper) blocks.push(`<b>No ${escapeHtml(word('lumper'))}</b>`);
-  if (lines && acc.det.on) add(word('detention'), acc.det.at, [[word('timeIn'), time(acc.det.in)], [word('appointment'), time(acc.det.appt)], [word('timeOut'), time(acc.det.out)], [word('hoursRequested'), acc.det.hours]]);
+  // A set appointment (the same time twice) reads "13:00"; an FCFS window "13:00 - 14:00" (0.28.12)
+  const detAppt = [...new Set([time(acc.det.appt), time(acc.det.apptEnd)])].filter(Boolean).join(' - ');
+  if (lines && acc.det.on) add(word('detention'), acc.det.at, [[word('timeIn'), time(acc.det.in)], [word('appointment'), detAppt], [word('timeOut'), time(acc.det.out)], [word('hoursRequested'), acc.det.hours]]);
   if (lines && acc.lay.on) add(word('layover'), acc.lay.at, [[word('timeIn'), when(acc.lay.inDate, acc.lay.inTime)], [word('appointment'), time(acc.lay.appt)], [word('timeOut'), when(acc.lay.outDate, acc.lay.outTime)]]);
   if (lines && acc.oth.on) add(String(acc.oth.type || '').trim() || word('other'), acc.oth.at, [[word('total'), money(acc.oth.total)]], String(acc.oth.explain || ''));
   return blocks.join('<br><br>');
@@ -5083,6 +5100,7 @@ function updateLoadHint() {
   const t = emailDraft.template;
   const hint = $('load-hint');
   hint.classList.remove('error');
+  for (const id of ['load-number', 'bol-number']) $(id).removeAttribute('aria-invalid');
   const load = $('load-number').value.trim();
   const acc = readAccessorials();
   const separate = separateAccessorials(t, acc);
@@ -5144,7 +5162,9 @@ function onLoadSubmit(event) {
     const hint = $('load-hint');
     hint.textContent = !load ? 'Type the load number.' : `Type the BOL number, or tick ${word('noBol')}.`;
     hint.classList.add('error');
-    $(!load ? 'load-number' : 'bol-number').focus();
+    const missing = $(!load ? 'load-number' : 'bol-number');
+    missing.setAttribute('aria-invalid', 'true'); // (the hint is its description, so it's read out with the focus)
+    missing.focus();
     return;
   }
   // Typed times and dates as they'll be written (dates first: n there also fills its time)
@@ -5202,10 +5222,62 @@ function removeAccessorial(kind) {
     box.value = '';
     markBad(box, false);
   }
+  if (kind === 'det') resetDetention();
   syncAccessorialBoxes();
   $('acc-error').textContent = '';
   updateLoadHint();
   $('acc-add').focus();
+}
+
+// ---- Detention's hours: worked out from IN, APPT and OUT, and still the rep's to change (0.28.12)
+
+const DET_FREE_MINUTES = 120; // the free time before detention starts
+const DET_STEP_MINUTES = 15;  // customers approve it a quarter hour at a time
+
+/**
+ * Hours of detention as text, like "1.5". The free two hours start at the appointment (the first APPT
+ * box: a set time, or the start of the FCFS window), or at the arrival when that's later. Only whole
+ * quarter hours count. Times are 24-hour "14:30".
+ */
+function detentionHours(timeIn, appt, out) {
+  const mins = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  const arrived = mins(timeIn);
+  let at = mins(appt);
+  // shortcut: Detention has no dates, so an APPT over 12 hours from IN is read as the day before or after, and OUT before IN as the next day; give it dates like Layover's if waits run past 24 hours
+  if (at - arrived > 720) at -= 1440;
+  else if (arrived - at > 720) at += 1440;
+  const from = Math.max(arrived, at);
+  let left = mins(out);
+  if (left < arrived) left += 1440;
+  return String(Math.max(0, Math.floor((left - from - DET_FREE_MINUTES) / DET_STEP_MINUTES)) * DET_STEP_MINUTES / 60);
+}
+console.assert(detentionHours('12:30', '13:00', '16:30') === '1.5' // before the window: from its start
+  && detentionHours('13:20', '13:00', '16:30') === '1'             // in the window (or late): from the arrival
+  && detentionHours('12:30', '13:00', '16:44') === '1.5'           // part quarters don't count
+  && detentionHours('22:00', '23:00', '02:15') === '1.25'          // out after midnight
+  && detentionHours('12:30', '13:00', '14:00') === '0', 'detentionHours');
+
+/** The Detention times as typed, to tell when one has changed. */
+function detentionTimes() {
+  return ['det-in', 'det-appt', 'det-out'].map((id) => $(id).value.trim()).join('|');
+}
+
+/** A fresh Detention box (just filled or emptied): nothing to work out yet. */
+function resetDetention() {
+  $('det-hours').dataset.times = detentionTimes();
+}
+
+/**
+ * Fills Hours requested once IN, the first APPT box and OUT are in, and again whenever one of them
+ * changes (so hours typed over it stay until then).
+ */
+function syncDetention() {
+  const hours = $('det-hours');
+  const times = detentionTimes();
+  if (times === hours.dataset.times) return;
+  hours.dataset.times = times;
+  const [timeIn, appt, out] = times.split('|').map((time) => parseTime(time));
+  if (timeIn && appt && out) hours.value = detentionHours(timeIn, appt, out);
 }
 
 /** Add an accessorial's list: the ones not on this load yet, in their usual order. */
@@ -5339,7 +5411,7 @@ function nameAccessorialBoxes() {
     for (const field of ACC_FIELDS[kind]) {
       if (!ACC_TIME_FIELDS.has(field) && !ACC_DATE_FIELDS.has(field)) continue;
       const label = kind === 'lay' ? accFieldName(field) : word(field === 'in' ? 'timeIn' : field === 'out' ? 'timeOut' : 'appointment');
-      accInput(kind, field).setAttribute('aria-label', `${word(ACC_WORD[kind])} ${label}`);
+      accInput(kind, field).setAttribute('aria-label', `${word(ACC_WORD[kind])} ${label}${field === 'apptEnd' ? ' window end' : ''}`);
     }
   }
 }
@@ -5423,6 +5495,7 @@ function commitTime(input) {
   }
   input.value = time;
   markBad(input, false);
+  if (input.id.startsWith('det-')) syncDetention();
 }
 
 function buildTimeList() {
@@ -5486,6 +5559,7 @@ function pickTime(input, time) {
   closePopup(false);
   input.focus();
   updateLoadHint();
+  if (input.id.startsWith('det-')) syncDetention();
 }
 
 function onTimeKeys(event, input) {
@@ -6866,12 +6940,14 @@ function openTemplates() {
   if (!canMakeOwn()) return;
   editing = null;
   $('templates').hidden = false;
+  $('app').inert = true; // the list behind can't be tabbed to
   renderTemplateSheet();
   $('tpl-back').focus();
 }
 
 function closeTemplates() {
   $('templates').hidden = true;
+  $('app').inert = false;
   editing = null;
   if (!$('read-view').hidden) renderList(); // a template may have turned lumper receipt tags on or off
   const back = templatesOpener || $('btn-email');
@@ -8738,12 +8814,12 @@ function consoleUrl() {
   if (admin) parts.push(`u=${encodeURIComponent(admin)}`);
   if (team.me) parts.push(`m=${encodeURIComponent(team.me)}`); // who's opening it: for a team's first publish
   if (isTemplateAdmin() && looksLikeTemplateKey(templateKey())) parts.push(`t=${encodeURIComponent(templateKey())}`); // a template admin's key, from their Outlook (0.28.1)
-  return `${new URL('console.html', window.location.href).href}#${parts.join('&')}`; // the beta opens the beta's console
+  return `${new URL('console.html', window.location.href).href}#${parts.join('&')}`;
 }
 
 /**
  * Settings → Help: the Restack wiki (every feature, how to use it, and how to install), in the browser.
- * It's on this site, next to the panel (the beta's copy sends you on to the main site's); the team key
+ * It's on this site, next to the panel; the team key
  * in the panel's address doesn't go with it.
  */
 function openHelp() {
@@ -8957,7 +9033,7 @@ async function onAzureTest() {
   }
 }
 
-/** The add-in's manifest template, from the main site (the beta reads the same one). */
+/** The add-in's manifest template. */
 async function manifestTemplate() {
   const response = await fetch(new URL('manifest.template.xml', SITE_ROOT).href, { cache: 'no-store' });
   if (!response.ok) throw new Error(`the site answered ${response.status}`);
@@ -8976,33 +9052,6 @@ async function onShareInstall() {
   downloadText(xml, 'restack-team.xml', 'application/xml');
   log('Team: install file downloaded');
   teamNote('restack-team.xml downloaded. Email it to a rep; they install it at aka.ms/olksideload (My add-ins → Add a custom add-in → Add from File). Anyone with this file can use the add-in and see the team templates, so keep it within your team.', 'ok');
-}
-
-/**
- * The beta's install file: the same add-in under its own ID and name (Restack Beta), loading from the
- * site's beta folder, so it installs next to Restack. For trying a new version before reps get it.
- */
-function betaManifest(template) {
-  return template
-    .replace(/<Id>[^<]+<\/Id>/, `<Id>${BETA_ID}</Id>`)
-    .replace('<DisplayName DefaultValue="Restack"/>', '<DisplayName DefaultValue="Restack Beta"/>')
-    .replace(/(<bt:String id="(?:Group|ReadButton)\.Label" DefaultValue=")Restack(")/g, '$1Restack Beta$2')
-    .replace(/icon-(16|32|64|80|128)\.png/g, 'icon-beta-$1.png')
-    .split('{{BASE}}').join(`${SITE_ROOT}beta/`)
-    .split('{{QUERY}}').join(`?team=${team.key}`);
-}
-
-async function onShareBeta() {
-  let xml;
-  try {
-    xml = betaManifest(await manifestTemplate());
-  } catch (error) {
-    teamNote(`Couldn't make the beta install file: ${error.message}`, 'error');
-    return;
-  }
-  downloadText(xml, 'restack-beta.xml', 'application/xml');
-  log('Team: beta install file downloaded');
-  teamNote("restack-beta.xml downloaded. Install it like Restack's file (aka.ms/olksideload → My add-ins → Add a custom add-in → Add from File) and it shows up as Restack Beta, next to Restack. It runs whatever is in your repository's beta folder, so put a new version there first, try it, then upload the same files to the main folder. Only you need it: keep it to yourself.", 'ok');
 }
 
 // --------------------------------------------------------------------------- usage counts
@@ -9098,7 +9147,7 @@ function usageQueue() {
 /** Counts one thing a rep did, and sends what's waiting. */
 function countUsage(action, details = {}) {
   if (CONSOLE || !teamUsage()) return;
-  const event = { id: randomB64url(9), at: new Date().toISOString(), rep: team.me || '', action, version: VERSION, beta: BETA, ...details };
+  const event = { id: randomB64url(9), at: new Date().toISOString(), rep: team.me || '', action, version: VERSION, ...details };
   writeSetting(USAGE_QUEUE, JSON.stringify([...usageQueue(), event].slice(-300)));
   flushUsage().catch(() => {});
 }
@@ -9253,10 +9302,9 @@ function readConsoleHash() {
 
 async function startConsole() {
   document.documentElement.classList.add('is-console');
-  document.title = BETA ? 'Admin Console - Restack Beta' : 'Admin Console - Restack'; // the browser tab's name, as mode.js sets it (with the icon)
+  document.title = 'Admin Console - Restack'; // the browser tab's name, as mode.js sets it (with the icon)
   $('app').hidden = true;
   $('console').hidden = false;
-  $('con-beta').hidden = !BETA;
   readConsoleHash();
   loadAppearance(); // Match follows the computer here
   // The panel's own screens move into the console's tabs
@@ -9555,7 +9603,6 @@ function wireConsole() {
     renderTemplateSheet();
   });
   $('con-share').addEventListener('click', () => onShareInstall().catch(fail));
-  $('con-share-beta').addEventListener('click', () => onShareBeta().catch(fail));
   $('con-rep-templates').addEventListener('click', (event) => onRepTemplatesToggle(event.currentTarget.getAttribute('aria-checked') !== 'true').catch(fail));
   $('con-sent-with')?.addEventListener('click', (event) => onSentWithToggle(event.currentTarget.getAttribute('aria-checked') !== 'true').catch(fail));
   $('rc-choose').addEventListener('click', () => $('rc-file').click());
@@ -11019,7 +11066,7 @@ function reloadIfOldPage() {
  * New versions show up as soon as they're uploaded (#30). Outlook can open the panel from a copy of the page
  * and script it kept (GitHub Pages lets it keep them for up to 10 minutes), so before starting, the panel asks
  * the site which version is up, and loads that one when it isn't this one. It waits for an answer at most
- * SITE_CHECK_MS; offline or slow, the panel starts as it is. The beta asks its own folder.
+ * SITE_CHECK_MS; offline or slow, the panel starts as it is.
  */
 const SITE_CHECK_MS = 1500;
 
@@ -11051,8 +11098,6 @@ function startNow() {
   startNow.done = true;
   applyWords();
   measurePage();
-  const badge = $('beta-badge');
-  if (badge) badge.hidden = !BETA;
   try {
     wireSettings();
   } catch (error) {

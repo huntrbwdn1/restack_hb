@@ -2,8 +2,6 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <!-- In the beta folder, this page sends you on to the main site's (at the same place in it), so the same file is safe in both folders -->
-  <script>if (/\/beta\/wiki\.html$/i.test(location.pathname)) location.replace('../wiki.html' + location.hash);</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Restack wiki</title>
   <link rel="icon" href="icon-32.png">
@@ -111,7 +109,7 @@
   <header class="mast">
     <div class="mast-in">
       <h1><img class="logo" src="brand/restack-logo-large.png" width="195" height="40" alt="Restack"> <span class="sub">Wiki: how every part of Restack works</span></h1>
-      <div class="mast-links"><span class="tag">For version 0.28.10</span><a href="./">Install page</a></div>
+      <div class="mast-links"><span class="tag">For version 0.28.12</span><a href="./">Install page</a></div>
     </div>
   </header>
 
@@ -176,7 +174,6 @@
             <ol>
               <li><a href="#setup">Set up your team</a></li>
               <li><a href="#update">Update Restack</a></li>
-              <li><a href="#beta">Restack Beta</a></li>
               <li><a href="#wording">Change the wording</a></li>
             </ol>
           </li>
@@ -331,7 +328,7 @@
       <p><strong>Add an accessorial</strong> adds each one the load has; several can go on one load. Each gets its own box, with a × to take it off. Every one needs <strong>Shipper</strong> or <strong>Receiver</strong> (or, on a Multi-stop load, the stop).</p>
       <dl class="terms">
         <dt>Lumper</dt><dd>The total.</dd>
-        <dt>Detention</dt><dd>IN, APPT and OUT times, and the hours requested.</dd>
+        <dt>Detention</dt><dd>IN, APPT and OUT times, all needed, and the hours requested. APPT is two boxes: for a set appointment, enter the time twice; for FCFS, enter the window. The hours fill in by themselves: detention starts 2 hours after the APPT time (or after the arrival, when the truck was late) and counts in quarter hours, so IN 12:30, APPT 13:00 and OUT 16:30 is 1.5. With an FCFS window, arriving before it, the 2 hours start when it opens; arriving in it, they start at the arrival. You can type over the hours; changing a time works them out again.</dd>
         <dt>Layover</dt><dd>The IN date and time, the APPT time, and the OUT date and time.</dd>
         <dt>Other</dt><dd>Its type (like <em>Driver Assist</em>), an explanation, and a total if there is one.</dd>
       </dl>
@@ -476,7 +473,7 @@
       </dl>
       <h4>Files</h4>
       <dl class="terms">
-        <dt>Install files</dt><dd><strong>Download restack-team.xml</strong>, what your reps install, and <strong>restack-beta.xml</strong>, <a href="#beta">Restack Beta</a> for you. Both carry your team key, so keep them within your team.</dd>
+        <dt>Install files</dt><dd><strong>Download restack-team.xml</strong>, what your reps install. It carries your team key, so keep it within your team.</dd>
         <dt>Rate confirmation check</dt><dd>The rate confirmations the <a href="#rate-con">check</a> compares pages with. <strong>Add a rate con PDF…</strong> adds one (or several at once) to the ones it has; the first 3 pages of each are kept, up to 20 files. If one gets through, add it: a PDF of just its pages (in Restack, pick them in the preview and Save PDF). <strong>Remove</strong> takes one out; removing the last one turns the check off. Then publish.</dd>
         <dt>Accessorial file names</dt><dd>The words for <a href="#tags">Tag accessorials by file name</a>, separated by commas (<code>lumper, receipt</code> to start). Capital letters don't matter, and a word can be part of a longer name. A <em>Delivery Receipt</em> is a POD, so that "receipt" doesn't count.</dd>
         <dt>Email size limit</dt><dd>The biggest email Create email makes, the way mail servers count it: 35 MB to start, which most Microsoft 365 mailboxes take. Type another size (5 to 150 MB) and <strong>Save</strong>, or <strong>Use 35 MB</strong>, then publish. <a href="#email-size">What Restack does</a> when a load's files would go over it.</dd>
@@ -533,15 +530,6 @@
         <li>Upload the new version's files to your repository, next to the ones already there. Keep the <code>team.json</code> that's there.</li>
         <li>That's all: everyone gets the new version the next time they open the panel. If it still shows the old one, close and reopen Outlook.</li>
       </ol>
-
-      <h3 id="beta">Restack Beta</h3>
-      <p>A second copy of the add-in, just for you, that runs whatever is in your repository's <code>beta</code> folder. It sits next to Restack in Outlook, so you can try a new version on real emails before your reps get it.</p>
-      <ol>
-        <li>Once: upload the <code>beta</code> folder (a full copy of Restack) to your repository.</li>
-        <li>Once: in the admin console, choose <strong>Team settings → Files → Install files → Download restack-beta.xml</strong> and install it the same way. It shows up as <strong>Restack Beta</strong>, with a black β on its icon.</li>
-        <li>Each new version: upload it into the <code>beta</code> folder first and try it. When it's ready, upload the same files to the main folder.</li>
-      </ol>
-      <p>Restack Beta uses your published templates and team settings. Its own choices (Appearance, Text size, View, the two switches, pinned templates), your own templates and any unpublished changes are kept apart from Restack's. Keep <code>restack-beta.xml</code> to yourself: it carries your team key.</p>
 
       <h3 id="wording">Change the wording</h3>
       <p>Most labels reps see on the panel (Select all, Accessorial, Email, Create email, Detention, Include in PDF and so on) are in one list at the top of <code>taskpane.js</code>, called <code>WORDS</code>. Change the text between the double quotes, keep anything in {curly brackets}, and upload the file. An apostrophe is fine, but don't type a double quote inside the text: it stops the panel from loading. Each label changes everywhere it's used, including the email's accessorial lines.</p>
