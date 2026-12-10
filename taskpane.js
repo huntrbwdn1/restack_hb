@@ -6,7 +6,7 @@
  * optional "attach automatically" step, to the team admin's own PDF Emails Azure function.
  */
 
-const VERSION = '0.28.14';
+const VERSION = '0.28.15';
 const SMALL_INLINE_BYTES = 50 * 1024; // logo test for images whose pixel size can't be read
 const LOGO_MAX_SIDE = 400;            // pictures in the email body this small (in pixels) are logos/icons...
 const LOGO_THIN_SIDE = 120;           // ...and so are thin banners, unless they were pasted into the message itself
@@ -985,7 +985,21 @@ async function loadThreadNow(token) {
     await addFromSelection(token);
     return;
   }
+  // Outlook also says the selection changed when the same emails are still selected. The list, its ticks
+  // and an open Create email step then stay as they are, instead of starting again (0.28.15)
+  if (!state.fresh && state.seen.size && !state.failed) {
+    const still = await selectedEmails();
+    if (token !== state.loadToken) return;
+    if (still && still.length === state.seen.size && still.every((pick) => state.seen.has(pick.itemId))) {
+      log('Same emails still selected: the list stays as it is');
+      resumeChecks(token); // this load stopped the ones that were running
+      return;
+    }
+    // (for the Test report: why a Create email step that was open has closed)
+    if (!$('load-form').hidden) log(`Create email step closed: Outlook's selection went from ${plural(state.seen.size, 'email')} to ${still ? still.length : 0}`);
+  }
   state.fresh = false;
+  state.seen = new Set(); // (until this load is done, so one that's cut short isn't taken for the list's)
   state.keepWaiting.clear();
   hideKeepAsk();
   closePreview();
