@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Restack</title>
   <!-- Which version this page is (taskpane.js reloads the page once if it was kept from an older one) -->
-  <meta name="restack-version" content="0.28.13">
+  <meta name="restack-version" content="0.28.14">
   <!-- light or dark before anything shows, so the panel doesn't flash white in dark mode -->
-  <script src="mode.js?v=0.28.13"></script>
+  <script src="mode.js?v=0.28.14"></script>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
   <script defer src="pdf-lib.min.js"></script>
   <script defer src="pako_inflate.min.js"></script>
   <script defer src="UTIF.js"></script>
   <!-- ?v= makes Outlook load the matching versions after an update -->
-  <link rel="stylesheet" href="taskpane.css?v=0.28.13">
-  <script type="module" src="taskpane.js?v=0.28.13"></script>
+  <link rel="stylesheet" href="taskpane.css?v=0.28.14">
+  <script type="module" src="taskpane.js?v=0.28.14"></script>
 </head>
 <body>
   <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="pin-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--g1)"/><stop offset=".55" style="stop-color:var(--g2)"/><stop offset="1" style="stop-color:var(--g3)"/></linearGradient></defs></svg>
@@ -377,7 +377,7 @@
             <span>Message</span>
             <textarea id="tpl-message" rows="5"></textarea>
           </label>
-          <p class="hint tpl-tip">Type <b>{load}</b> wherever the load number goes: you're asked for it, and the BOL number, each time. The subject is the load number, BOL and POD(s), like <b>3645493 // 7720418 POD(s)</b>.</p>
+          <p class="hint tpl-tip">Type <b>{load}</b> wherever the load number goes: you're asked for it, and the BOL number, each time. The subject is the load number, BOL and POD(s), like <b>3645493 // 7720418 POD(s)</b>; a picked accessorial goes on the end, like <b>3645493 // 7720418 POD(s) - Lumper</b>.</p>
         </section>
         <section class="tpl-group">
           <h3 class="tpl-group-title" data-w="accessorials">Accessorials</h3>
@@ -387,7 +387,7 @@
               <span>Accessorial Only</span>
             </label>
             <div id="tpl-acc-only-hint" class="tpl-sub" hidden>
-              <small class="hint">For customers that get the POD only when there's an accessorial. It's listed under <b>Accessorial Only</b> in the Email menu (closed to start), and Create email needs an accessorial picked. Its subject names the accessorials, like <b>3645493 // 7720418 - Lumper</b>.</small>
+              <small class="hint">For customers that get the POD only when there's an accessorial. It's listed under <b>Accessorial Only</b> in the Email menu (closed to start), Its subject names the accessorials, like <b>3645493 // 7720418 - Lumper</b>, or is just <b>3645493 // 7720418</b> with none picked.</small>
             </div>
           </div>
           <label class="check-row tpl-check">

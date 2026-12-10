@@ -6,7 +6,7 @@
  * optional "attach automatically" step, to the team admin's own PDF Emails Azure function.
  */
 
-const VERSION = '0.28.13';
+const VERSION = '0.28.14';
 const SMALL_INLINE_BYTES = 50 * 1024; // logo test for images whose pixel size can't be read
 const LOGO_MAX_SIDE = 400;            // pictures in the email body this small (in pixels) are logos/icons...
 const LOGO_THIN_SIDE = 120;           // ...and so are thin banners, unless they were pasted into the message itself
@@ -182,6 +182,10 @@ const WORDS = {
   createEmail: "Create email",
   subject: "{load} // {bol} POD(s)",               // the email's subject ({bol}: the BOL number typed with the load number)
   subjectNoBol: "{load} POD(s)",                   // ...with No BOL ticked
+  subjectAcc: "{load} // {bol} POD(s) - {types}",  // ...with accessorials in the email (0.28.14); {types} is like Lumper/Detention
+  subjectAccNoBol: "{load} POD(s) - {types}",      // ...and No BOL ticked
+  blankSubject: "{load} // {bol}",                 // a Blank email's subject, and an Accessorial Only template's with none picked (0.28.14); with accessorials it's accessorialSubject, below
+  blankSubjectNoBol: "{load}",                     // ...with No BOL ticked
 
   // The separate accessorial email (for templates with "Accessorials in a separate email")
   accessorialSubject: "{load} // {bol} - {types}", // its subject, and an Accessorial Only template's; {types} is like Lumper/Detention
@@ -4503,10 +4507,13 @@ function templateSub(t, accOnlyNote = true) {
   return notes.join(' · ');
 }
 
-/** An email's subject: "3645493 // 7720418 POD(s)" (WORDS.subject; the BOL is in it from 0.28.5). Accessorial Only templates: accessorialSubject. */
-function emailSubject(load, bol) {
+/** An email's subject: "3645493 // 7720418 POD(s)" (WORDS.subject; the BOL is in it from 0.28.5). Accessorial Only templates, and a blank email with accessorials: accessorialSubject. */
+function emailSubject(load, bol, pods, types = '') {
   const b = String(bol || '').trim();
-  return word(b ? 'subject' : 'subjectNoBol', { load: String(load || '').trim(), bol: b }).trim().slice(0, 255); // (No BOL: "3645493 POD(s)", 0.28.6)
+  // A template's email with accessorials in it names them after POD(s); a blank email has no POD(s), nor has
+  // an Accessorial Only template's with no accessorial picked (0.28.14)
+  const key = pods ? (types ? 'subjectAcc' : 'subject') : 'blankSubject';
+  return word(b ? key : `${key}NoBol`, { load: String(load || '').trim(), bol: b, types }).trim().slice(0, 255); // (No BOL: "3645493 POD(s)", 0.28.6)
 }
 
 /** The PDF's name for an email, without .pdf: the template's PDF name, or just the load number. */
@@ -4566,8 +4573,11 @@ function bodyHtml(text, acc, t, lines = true) {
 function emailFields(t, load, acc, lines = true, bol = '') {
   // Accessorial Only (0.28.8): the email with the accessorials in it is named for them, like the separate
   // accessorial email ("3645493 // 7720418 - Lumper"). With that email on too, this one keeps POD(s).
-  const named = t && t.accOnly && lines && accessorialTypes(acc).length;
-  const form = { subject: named ? accessorialSubject(load, acc, bol) : emailSubject(load, bol) };
+  // A blank email with accessorials is named the same way; any other template's adds them after POD(s) (0.28.14).
+  const types = lines ? accessorialTypes(acc).join('/') : '';
+  const named = types && (!t || t.accOnly);
+  const pods = t && !(t.accOnly && !accessorialTypes(acc).length); // (Accessorial Only with none picked: just the load and BOL)
+  const form = { subject: named ? accessorialSubject(load, acc, bol) : emailSubject(load, bol, pods, types) };
   if (t) {
     const to = parseAddresses(fill(t.to, load));
     const cc = parseAddresses(fill(t.cc, load));
@@ -4686,8 +4696,7 @@ function syncAccessorialBoxes() {
     $(`${kind}-at`).classList.toggle('empty', !$(`${kind}-at`).value);
   }
   $('acc-add-row').hidden = on === ACC_KINDS.length;
-  const t = emailDraft && emailDraft.template;
-  $('acc-need').textContent = t && t.accOnly ? '(pick at least one)' : '(optional)';
+  $('acc-need').textContent = '(optional)'; // (for Accessorial Only templates too, from 0.28.14)
 }
 
 /**
@@ -4737,7 +4746,6 @@ function accFieldName(field) {
  * times, dates and amounts have to read as such.
  */
 function accessorialProblem(acc, t) {
-  if (t && t.accOnly && !ACC_KINDS.some((kind) => acc[kind].on)) return ['acc-add', `Add an accessorial first: ${t.name} is Accessorial Only.`];
   for (const kind of taggedKinds()) { // a file tagged Lumper (or Other) needs that accessorial on the email
     if (!acc[kind].on) return ['acc-add', `${taggedFile(kind).name} is tagged ${word(ACC_WORD[kind])}. Add ${word(ACC_WORD[kind])}, or change its tag.`];
   }
